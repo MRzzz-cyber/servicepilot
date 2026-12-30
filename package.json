@@ -1,0 +1,22 @@
+{
+  "name": "servicepilot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Replay customer support cases against a versioned knowledge base",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./core/pilot.js",
+    "./knowledge": "./core/knowledge.js",
+    "./planner": "./core/planner.js"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "eval": "node tools/eval.js",
+    "build": "node tools/build.js"
+  }
+}

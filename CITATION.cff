@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use ServicePilot, please cite this software and record the version you tested."
+title: "ServicePilot: Replayable customer support with versioned evidence"
+type: software
+authors:
+  - name: "MRzzz-cyber"
+    website: "https://github.com/MRzzz-cyber"
+repository-code: "https://github.com/MRzzz-cyber/servicepilot"
+version: "0.1.0"
+license: MIT
+keywords:
+  - customer support
+  - retrieval
+  - agent evaluation
+  - knowledge base
