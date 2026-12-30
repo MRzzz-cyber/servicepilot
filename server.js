@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { createPilot } from './core/pilot.js';
 import { createPlanner } from './core/planner.js';
+import { createEmbedder } from './core/semantic.js';
 import { articles } from './knowledge/articles.js';
 import { demoLookup } from './core/demo.js';
 import { files } from './tools/public.js';
@@ -17,10 +18,18 @@ const planner = process.env.SP_MODEL
     })
   : undefined;
 const local = process.env.SP_ARTICLES;
+const embed = process.env.SP_EMBED_MODEL
+  ? createEmbedder({
+      baseURL: process.env.SP_EMBED_URL,
+      apiKey: process.env.SP_EMBED_KEY,
+      model: process.env.SP_EMBED_MODEL,
+    })
+  : undefined;
 const pilot = createPilot({
   articles: local ? JSON.parse(await readFile(local, 'utf8')) : articles,
   lookup: local ? undefined : demoLookup,
   planner,
+  embed,
 });
 const mime = {
   '.html': 'text/html',
@@ -64,6 +73,6 @@ createServer(async (req, res) => {
   }
 }).listen(port, '127.0.0.1', () =>
   console.log(
-    `Playground (offline fixtures) ${origin}\nPOST ${origin}/api/answer · ${planner ? 'remote planner enabled' : 'local search'} · ${local ? 'custom articles' : 'demo data'}`,
+    `Playground (offline fixtures) ${origin}\nPOST ${origin}/api/answer · ${planner ? 'planner enabled' : 'no planner'} · ${embed ? 'embeddings enabled' : 'lexical search'} · ${local ? 'custom articles' : 'demo data'}`,
   ),
 );

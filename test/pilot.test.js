@@ -9,6 +9,13 @@ import { evaluate } from '../eval/cases.js';
 test('all reference cases produce expected routes and exact sources', async () => {
   for (const c of await evaluate(demo)) assert.ok(c.pass, c.message);
 });
+test('distinguish self-service instructions from a requested cancellation', async () => {
+  const info = await demo.run({ message: 'How do I cancel my subscription?' });
+  const change = await demo.run({ message: 'Please cancel my subscription.' });
+  assert.equal(info.status, 'answer');
+  assert.equal(change.status, 'handoff');
+  assert.equal(change.handoff.submitted, false);
+});
 test('a source outage preserves supported issues and blocks refund terms', async () => {
   const result = await demo.run({ message: scenarios[0].message.en, disabled: ['REF-01'] });
   assert.equal(result.sources.length, 3);

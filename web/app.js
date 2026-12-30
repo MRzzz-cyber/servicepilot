@@ -203,7 +203,7 @@ document.addEventListener('click', async (e) => {
   }
   if (act === 'lang') {
     lang = t('zh', 'en');
-    history.replaceState({}, '', `?lang=${lang}${location.hash}`);
+    if (location.protocol !== 'file:') history.replaceState({}, '', `?lang=${lang}${location.hash}`);
     if (turns.length === 1 && scn()) current().message = scn().message[lang];
   }
   if (act === 'toggle') excluded.has(id) ? excluded.delete(id) : excluded.add(id);

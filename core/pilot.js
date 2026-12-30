@@ -1,4 +1,5 @@
 import { createIndex } from './knowledge.js';
+import { semanticRecall } from './semantic.js';
 
 const pair = (en, zh) => ({ en, zh });
 const escalation = pair(
@@ -18,7 +19,7 @@ const followUp =
 const wantsHuman =
   /\b(human|real person|live agent|speak to (?:an? )?agent)\b|转人工|找人工|真人客服/iu;
 const wantsAction =
-  /\b(?:issue|approve|process|give me|send me) (?:me )?(?:a |my |the )?refund|refund me|cancel (?:my|the) (?:subscription|plan|membership)|帮我退|直接退|立刻退|马上退|帮我取消|给我退款/iu;
+  /\b(?:issue|approve|process|give me|send me) (?:me )?(?:a |my |the )?refund|refund me|(?:^|please |could you |can you |and )cancel (?:my|the) (?:subscription|plan|membership)|帮我退|直接退|立刻退|马上退|帮我取消|给我退款/iu;
 const protect =
   /\b(?:password|passcode|otp|cvv|verification code)\s*(?:(?:is\b|[:=])\s*\S+|\S*\d)|(?:密码|验证码)\s*(?:是|为|[:：])?\s*\w+|(?:\d[ -]?){13,19}/iu;
 const privateData = pair(
@@ -29,11 +30,12 @@ const vague =
   /^(?:hi|hello|help(?: me)?|hey|你好|您好|在吗|有问题|帮帮我|有个问题|求助)[，,?？!！.。\s]*$/iu;
 
 /** The host binds an authenticated, read-only lookup. Never take a customer ID from a prompt. */
-export function createPilot({ articles, asOf, planner, lookup, maxSteps = 4 }) {
+export function createPilot({ articles, asOf, planner, lookup, maxSteps = 4, embed, semanticOptions }) {
   if (!Number.isInteger(maxSteps) || maxSteps < 1 || maxSteps > 8)
     throw new RangeError('maxSteps must be 1–8');
   const index = createIndex(articles, { asOf });
   const active = new Map(index.active.map((a) => [a.topic, a]));
+  const fallback = embed && semanticRecall(index.active, embed, semanticOptions);
 
   async function run({ message, previous = '', disabled = [], lang } = {}) {
     if (typeof message !== 'string' || !message.trim() || message.length > 1500)
@@ -86,8 +88,16 @@ export function createPilot({ articles, asOf, planner, lookup, maxSteps = 4 }) {
     const available = (a) => a && !blocked.has(a.id);
 
     // Discovery can signal a hole. Only the approved, effective article may reach the reply.
-    function search(query) {
-      const hits = index.discover(query, { limit: 7 });
+    async function search(query) {
+      let hits = index.discover(query, { limit: 7 });
+      if (!hits.length && fallback) {
+        try {
+          hits = await fallback(query);
+          trace.push({ event: 'semantic', matched: !!hits.length });
+        } catch {
+          trace.push({ event: 'semantic_unavailable' });
+        }
+      }
       if (hits.length > 6 && !gaps.some((g) => g.reason === 'limit'))
         gaps.push({ topic: 'overflow', reason: 'limit' });
       const topics = [];
@@ -114,7 +124,7 @@ export function createPilot({ articles, asOf, planner, lookup, maxSteps = 4 }) {
       }
       trace.push({ event: 'search', topics });
     }
-    search(question);
+    await search(question);
     let checked = false;
     async function checkOrder() {
       if (!lookup || checked || orderIds.length !== 1) return false;
@@ -162,7 +172,7 @@ export function createPilot({ articles, asOf, planner, lookup, maxSteps = 4 }) {
             break;
           }
           queries.add(q.toLowerCase());
-          search(q);
+          await search(q);
         } catch {
           trace.push({ event: 'planner_unavailable' });
           break;

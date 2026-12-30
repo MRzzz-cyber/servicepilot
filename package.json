@@ -11,6 +11,7 @@
   "exports": {
     ".": "./core/pilot.js",
     "./knowledge": "./core/knowledge.js",
+    "./semantic": "./core/semantic.js",
     "./planner": "./core/planner.js"
   },
   "scripts": {
